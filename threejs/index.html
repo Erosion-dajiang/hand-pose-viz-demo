@@ -1,0 +1,1127 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ABC-Data 无本体手部骨架与轨迹渲染验证 (Three.js + Canvas)</title>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three.module.min.js"
+      }
+    }
+  </script>
+  <style>
+    :root {
+      --bg: #08111f;
+      --panel: #0e1a2d;
+      --panel-2: #13233b;
+      --border: #203756;
+      --text: #e6eef9;
+      --muted: #8ea5c4;
+      --cyan: #00e5ff;
+      --orange: #ff8a00;
+      --danger: #ff4757;
+      --ok: #2ed573;
+      --accent: #3b82f6;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+      overflow: hidden;
+      font-size: 13px;
+    }
+    .app {
+      display: grid;
+      grid-template-rows: 46px 1fr 104px;
+      height: 100vh;
+      width: 100vw;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      gap: 12px;
+    }
+    .title-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .title {
+      font-weight: 600;
+      font-size: 14px;
+      white-space: nowrap;
+    }
+    .subtitle {
+      color: var(--muted);
+      font-size: 12px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .badges {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .badge {
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-size: 11.5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .badge.warn {
+      border-color: var(--danger);
+      color: #ff8a96;
+      background: rgba(255, 71, 87, 0.14);
+    }
+    main {
+      display: grid;
+      grid-template-columns: 44% 56%;
+      min-height: 0;
+      gap: 8px;
+      padding: 8px;
+    }
+    .pane {
+      display: flex;
+      flex-direction: column;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      min-height: 0;
+    }
+    .pane-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 6px 10px;
+      background: var(--panel-2);
+      border-bottom: 1px solid var(--border);
+    }
+    .pane-title {
+      font-weight: 600;
+      font-size: 12.5px;
+      color: #d6e4f7;
+    }
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    select, button {
+      background: #0b1627;
+      color: var(--text);
+      border: 1px solid #2a466b;
+      border-radius: 5px;
+      padding: 3px 8px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    button:hover, select:hover { border-color: #4f7bb5; }
+    button.active {
+      background: #1b3c6b;
+      border-color: var(--cyan);
+      color: #fff;
+    }
+    label.chk {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 12px;
+      color: #c7d7ee;
+      cursor: pointer;
+      user-select: none;
+    }
+    .video-stage {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #040912;
+      overflow: hidden;
+    }
+    .video-wrap {
+      position: relative;
+      height: 100%;
+      aspect-ratio: 3 / 4;
+      max-width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    video {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+      background: #000;
+    }
+    #overlay2d {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    .hud-bottom-left {
+      position: absolute;
+      left: 10px;
+      bottom: 8px;
+      background: rgba(8, 17, 31, 0.78);
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      border-radius: 5px;
+      padding: 5px 8px;
+      font-size: 11px;
+      line-height: 1.45;
+      color: #cbd9ee;
+      pointer-events: none;
+      backdrop-filter: blur(4px);
+    }
+    .hud-top-right {
+      position: absolute;
+      right: 10px;
+      top: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
+      pointer-events: none;
+    }
+    .pill-alert {
+      background: rgba(255, 71, 87, 0.88);
+      color: #fff;
+      font-weight: 600;
+      font-size: 11.5px;
+      padding: 3px 8px;
+      border-radius: 4px;
+    }
+    .view3d-stage {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      background: #091426;
+    }
+    #canvas3d {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .legend3d {
+      position: absolute;
+      top: 8px;
+      left: 10px;
+      display: flex;
+      gap: 12px;
+      font-size: 11.5px;
+      background: rgba(8, 17, 31, 0.75);
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 5px;
+      pointer-events: none;
+    }
+    footer {
+      background: var(--panel);
+      border-top: 1px solid var(--border);
+      padding: 8px 16px 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .bookmarks {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .bm-label {
+      color: var(--muted);
+      font-size: 11.5px;
+      margin-right: 4px;
+    }
+    .bm-btn {
+      font-size: 11.5px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #102038;
+      border: 1px solid #2b4a73;
+    }
+    .bm-btn.anom {
+      border-color: #9e3946;
+      color: #ffb3bc;
+    }
+    .timeline-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .scrub-box {
+      position: relative;
+      flex: 1;
+      height: 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .anom-bar {
+      position: relative;
+      height: 6px;
+      width: 100%;
+      background: #142640;
+      border-radius: 3px;
+      overflow: hidden;
+      margin-bottom: 3px;
+    }
+    .anom-seg {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--cyan);
+      cursor: pointer;
+    }
+    .time-readout {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      color: #d6e4f7;
+      min-width: 185px;
+      text-align: right;
+    }
+    #loading {
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 17, 31, 0.94);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      z-index: 999;
+      font-size: 15px;
+    }
+  </style>
+</head>
+<body>
+  <div id="loading">
+    <div>正在加载 H5 实测样例（3,740 帧双手位姿与视频代理）...</div>
+    <div id="loadMsg" style="font-size:12px;color:#8ea5c4;">初始化中</div>
+  </div>
+
+  <div class="app">
+    <header>
+      <div class="title-group">
+        <span class="title">ABC-Data 无本体手部可视化验证</span>
+        <span class="subtitle" id="epMeta">hmi-0c1ea96ad742a0c6f58059e057cfaedd_repaired.h5 · Three.js + Canvas</span>
+      </div>
+      <div class="badges">
+        <span class="badge" id="badgeLeft"><span class="dot" style="background:var(--cyan)"></span>左手: --</span>
+        <span class="badge" id="badgeRight"><span class="dot" style="background:var(--orange)"></span>右手: --</span>
+        <span class="badge" id="badgeStep">手腕步长: --</span>
+      </div>
+    </header>
+
+    <main>
+      <!-- Left: Video + 2D Canvas -->
+      <section class="pane">
+        <div class="pane-bar">
+          <span class="pane-title">左视图 · 原视频 + 2D 骨架与轨迹</span>
+          <div class="controls">
+            <select id="camSelect" title="切换相机">
+              <option value="ch1">ch1 前左主视 (600×800)</option>
+              <option value="ch2">ch2 前右辅视 (600×800)</option>
+            </select>
+            <select id="projSelect" title="投影模型">
+              <option value="ds">Double Sphere (正确)</option>
+              <option value="pinhole">针孔 Pinhole (失真对照)</option>
+            </select>
+            <select id="trail2dSelect" title="2D轨迹模式">
+              <option value="reproj">2D 轨迹: 世界重投影</option>
+              <option value="pixel">2D 轨迹: 历史像素</option>
+              <option value="off">2D 轨迹: 关闭</option>
+            </select>
+            <label class="chk"><input type="checkbox" id="chk2dBones" checked /> 骨架</label>
+          </div>
+        </div>
+        <div class="video-stage">
+          <div class="video-wrap">
+            <video id="videoEl" muted playsinline preload="auto"></video>
+            <canvas id="overlay2d" width="600" height="800"></canvas>
+          </div>
+          <div class="hud-top-right" id="alert2d"></div>
+          <div class="hud-bottom-left" id="hud2d"></div>
+        </div>
+      </section>
+
+      <!-- Right: Three.js 3D -->
+      <section class="pane">
+        <div class="pane-bar">
+          <span class="pane-title">右视图 · 三维空间手部骨架与轨迹 (Three.js)</span>
+          <div class="controls">
+            <select id="coordSelect" title="坐标系/视角模式">
+              <option value="world">世界坐标 (固定立方体)</option>
+              <option value="follow">人眼后上方跟拍 (对标H5文档)</option>
+              <option value="imu">设备局部 (device_imu)</option>
+            </select>
+            <select id="trailSecSelect" title="轨迹时间窗口">
+              <option value="1">轨迹: 1s</option>
+              <option value="3" selected>轨迹: 3s</option>
+              <option value="5">轨迹: 5s</option>
+              <option value="999">轨迹: 全程</option>
+              <option value="0">轨迹: 关闭</option>
+            </select>
+            <label class="chk"><input type="checkbox" id="chkBreakJump" /> 跳变断线(&gt;60mm)</label>
+            <label class="chk"><input type="checkbox" id="chkFingerTrail" /> 食指轨迹</label>
+            <label class="chk"><input type="checkbox" id="chkHeadAxes" checked /> 头部轴</label>
+            <button id="btnResetCam">重置视角</button>
+          </div>
+        </div>
+        <div class="view3d-stage" id="view3dStage">
+          <canvas id="canvas3d"></canvas>
+          <div class="legend3d">
+            <span><span class="dot" style="background:var(--cyan)"></span> 左手 LEFT</span>
+            <span><span class="dot" style="background:var(--orange)"></span> 右手 RIGHT</span>
+            <span><span class="dot" style="background:#ff4757"></span> 异常跳变段(&gt;50mm)</span>
+            <span id="coordLabel" style="color:var(--muted);">World +Z Up (米)</span>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="bookmarks" id="bookmarkBar">
+        <span class="bm-label">关键验证帧快跳：</span>
+      </div>
+      <div class="timeline-row">
+        <button id="btnPlay" style="min-width:64px;font-weight:600;">播放</button>
+        <button id="btnPrev" title="上一帧 (←)">◀ -1帧</button>
+        <button id="btnNext" title="下一帧 (→)">+1帧 ▶</button>
+        <select id="speedSelect">
+          <option value="0.25">0.25×</option>
+          <option value="0.5">0.5×</option>
+          <option value="1" selected>1.0×</option>
+          <option value="2">2.0×</option>
+        </select>
+        <div class="scrub-box">
+          <div class="anom-bar" id="anomBar" title="橙红区块=右手缺失区间，青红细线=左手缺失或跳变"></div>
+          <input type="range" id="scrubber" min="0" max="3739" value="600" step="1" />
+        </div>
+        <div class="time-readout" id="timeReadout">00:20.00 / 02:04.63 · #600</div>
+      </div>
+    </footer>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from './vendor/OrbitControls.js';
+
+    const $ = (id) => document.getElementById(id);
+    const loadingEl = $('loading');
+    const loadMsg = $('loadMsg');
+    const videoEl = $('videoEl');
+    const canvas2d = $('overlay2d');
+    const ctx2d = canvas2d.getContext('2d');
+    const scrubber = $('scrubber');
+
+    const COLOR_LEFT = '#00e5ff';
+    const COLOR_RIGHT = '#ff8a00';
+    const COLOR_JUMP = '#ff4757';
+
+    let meta = null;
+    let N = 0;
+    let timestamps, jointsWorld, jointsImu, handValid, camSupport, headPose, neckPose, wristStepMm;
+    let currentFrame = 600;
+    let isPlaying = false;
+    let activeCam = 'ch1';
+
+    // Math helpers
+    function quatWxyzToMat3(w, x, y, z) {
+      return [
+        1 - 2*(y*y + z*z), 2*(x*y - z*w),     2*(x*z + y*w),
+        2*(x*y + z*w),     1 - 2*(x*x + z*z), 2*(y*z - x*w),
+        2*(x*z - y*w),     2*(y*z + x*w),     1 - 2*(x*x + y*y),
+      ];
+    }
+
+    function applyT4(T, x, y, z) {
+      return [
+        T[0][0]*x + T[0][1]*y + T[0][2]*z + T[0][3],
+        T[1][0]*x + T[1][1]*y + T[1][2]*z + T[1][3],
+        T[2][0]*x + T[2][1]*y + T[2][2]*z + T[2][3],
+      ];
+    }
+
+    function projectPoint(xc, yc, zc, camCfg, mode) {
+      const [fx, fy, cx, cy, xi, alpha] = camCfg.intrinsics;
+      const sx = 600 / camCfg.calib_resolution[0];
+      const sy = 800 / camCfg.calib_resolution[1];
+      if (mode === 'pinhole') {
+        if (zc <= 1e-4) return null;
+        return [(fx * (xc / zc) + cx) * sx, (fy * (yc / zc) + cy) * sy];
+      }
+      const d1 = Math.hypot(xc, yc, zc);
+      const zxi = xi * d1 + zc;
+      const d2 = Math.hypot(xc, yc, zxi);
+      const denom = alpha * d2 + (1.0 - alpha) * zxi;
+      const w1 = alpha <= 0.5 ? alpha / (1.0 - alpha) : (1.0 - alpha) / alpha;
+      const w2 = (w1 + xi) / Math.sqrt(2.0 * w1 * xi + xi * xi + 1.0);
+      if (!(zc > -w2 * d1 && denom > 1e-6)) return null;
+      return [(fx * (xc / denom) + cx) * sx, (fy * (yc / denom) + cy) * sy];
+    }
+
+    function getJoint(arr, f, h, j) {
+      const idx = ((f * 2 + h) * 21 + j) * 3;
+      return [arr[idx], arr[idx + 1], arr[idx + 2]];
+    }
+
+    function isValid(f, h) {
+      return handValid[f * 2 + h] === 1;
+    }
+
+    function getStepMm(f, h) {
+      return wristStepMm[f * 2 + h];
+    }
+
+    // Three.js scene setup
+    const stage3d = $('view3dStage');
+    const renderer = new THREE.WebGLRenderer({ canvas: $('canvas3d'), antialias: true, preserveDrawingBuffer: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setClearColor(0x091426, 1);
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(42, 1, 0.01, 20);
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.08;
+
+    scene.add(new THREE.AmbientLight(0xffffff, 0.75));
+    const dirLight = new THREE.DirectionalLight(0xffffff, 0.85);
+    dirLight.position.set(1.5, 2.5, 1.5);
+    scene.add(dirLight);
+
+    // Root rotated so H5 Z-up maps directly to Three.js Y-up:
+    // H5 (x, y, z) -> Three.js (x, z, -y) via rotation.x = -PI/2
+    const worldRoot = new THREE.Group();
+    worldRoot.rotation.x = -Math.PI / 2;
+    scene.add(worldRoot);
+
+    // Coordinate wireframe box + floor grid (created after loading meta)
+    const gridGroup = new THREE.Group();
+    worldRoot.add(gridGroup);
+
+    function buildWorldCube(minB, maxB) {
+      gridGroup.clear();
+      const pad = 0.12;
+      const x0 = Math.floor((minB[0] - pad) * 10) / 10;
+      const x1 = Math.ceil((maxB[0] + pad) * 10) / 10;
+      const y0 = Math.floor((minB[1] - pad) * 10) / 10;
+      const y1 = Math.ceil((maxB[1] + pad) * 10) / 10;
+      const z0 = Math.floor((minB[2] - pad) * 10) / 10;
+      const z1 = Math.ceil((Math.max(maxB[2], 0.15) + pad) * 10) / 10;
+
+      const matGrid = new THREE.LineBasicMaterial({ color: 0x1d3454, transparent: true, opacity: 0.7 });
+      const matBox = new THREE.LineBasicMaterial({ color: 0x2f5484, transparent: true, opacity: 0.85 });
+
+      const pts = [];
+      // Floor XY grid at z0 (10cm spacing)
+      for (let x = x0; x <= x1 + 1e-4; x += 0.1) pts.push(x, y0, z0, x, y1, z0);
+      for (let y = y0; y <= y1 + 1e-4; y += 0.1) pts.push(x0, y, z0, x1, y, z0);
+      // Back wall XZ grid at y1
+      for (let x = x0; x <= x1 + 1e-4; x += 0.1) pts.push(x, y1, z0, x, y1, z1);
+      for (let z = z0; z <= z1 + 1e-4; z += 0.1) pts.push(x0, y1, z, x1, y1, z);
+      // Left wall YZ grid at x0
+      for (let y = y0; y <= y1 + 1e-4; y += 0.1) pts.push(x0, y, z0, x0, y, z1);
+      for (let z = z0; z <= z1 + 1e-4; z += 0.1) pts.push(x0, y0, z, x0, y1, z);
+
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+      gridGroup.add(new THREE.LineSegments(g, matGrid));
+
+      // Outer box edges
+      const boxPts = [
+        x0,y0,z0, x1,y0,z0,  x1,y0,z0, x1,y1,z0,  x1,y1,z0, x0,y1,z0,  x0,y1,z0, x0,y0,z0,
+        x0,y0,z1, x1,y0,z1,  x1,y0,z1, x1,y1,z1,  x1,y1,z1, x0,y1,z1,  x0,y1,z1, x0,y0,z1,
+        x0,y0,z0, x0,y0,z1,  x1,y0,z0, x1,y0,z1,  x1,y1,z0, x1,y1,z1,  x0,y1,z0, x0,y1,z1,
+      ];
+      const bg = new THREE.BufferGeometry();
+      bg.setAttribute('position', new THREE.Float32BufferAttribute(boxPts, 3));
+      gridGroup.add(new THREE.LineSegments(bg, matBox));
+
+      return { center: [(x0+x1)/2, (y0+y1)/2, (z0+z1)/2], bounds: [x0, x1, y0, y1, z0, z1] };
+    }
+
+    // Hand 3D objects
+    function makeHandVisual(hexColor) {
+      const group = new THREE.Group();
+      const sphereGeo = new THREE.SphereGeometry(0.0065, 12, 12);
+      const wristGeo = new THREE.SphereGeometry(0.010, 14, 14);
+      const mat = new THREE.MeshStandardMaterial({ color: hexColor, roughness: 0.35, metalness: 0.1 });
+      const joints = [];
+      for (let j = 0; j < 21; j++) {
+        const m = new THREE.Mesh(j === 0 ? wristGeo : sphereGeo, mat);
+        group.add(m);
+        joints.push(m);
+      }
+      const boneGeo = new THREE.BufferGeometry();
+      boneGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(20 * 2 * 3), 3));
+      const boneMat = new THREE.LineBasicMaterial({ color: hexColor, linewidth: 2 });
+      const bones = new THREE.LineSegments(boneGeo, boneMat);
+      group.add(bones);
+      worldRoot.add(group);
+      return { group, joints, bones };
+    }
+
+    const hand3d = [makeHandVisual(0x00e5ff), makeHandVisual(0xff8a00)];
+
+    // Dynamic trail line segments (vertex colored for smooth fade + red jump highlighting)
+    function makeTrailVisual() {
+      const geo = new THREE.BufferGeometry();
+      const mat = new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.95 });
+      const lines = new THREE.LineSegments(geo, mat);
+      worldRoot.add(lines);
+      return lines;
+    }
+    const wristTrails3d = [makeTrailVisual(), makeTrailVisual()];
+    const fingerTrails3d = [makeTrailVisual(), makeTrailVisual()];
+
+    // Head axes & trail
+    const headGroup = new THREE.Group();
+    const headOriginMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(0.014, 14, 14),
+      new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.4 })
+    );
+    headGroup.add(headOriginMesh);
+    const headAxes = new THREE.AxesHelper(0.10);
+    headGroup.add(headAxes);
+    worldRoot.add(headGroup);
+
+    const headTrailGeo = new THREE.BufferGeometry();
+    const headTrailLine = new THREE.Line(
+      headTrailGeo,
+      new THREE.LineBasicMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.45 })
+    );
+    worldRoot.add(headTrailLine);
+
+    let defaultCenter3 = new THREE.Vector3(0.15, -0.35, 0.15);
+
+    function resetCameraView() {
+      const mode = $('coordSelect').value;
+      if (mode === 'imu') {
+        controls.target.set(0.35, 0.25, 0.12);
+        camera.position.set(-0.35, 0.72, 0.55);
+      } else {
+        // World mode: comfortable rear-side oblique angle showing both hands & cube like user-target.png
+        controls.target.copy(defaultCenter3);
+        camera.position.set(defaultCenter3.x - 0.78, defaultCenter3.y + 0.52, defaultCenter3.z + 0.72);
+      }
+      controls.update();
+    }
+
+    function update3D(f) {
+      const coordMode = $('coordSelect').value;
+      const useImu = coordMode === 'imu';
+      const arr = useImu ? jointsImu : jointsWorld;
+      const trailSec = parseFloat($('trailSecSelect').value);
+      const breakJump = $('chkBreakJump').checked;
+      const showFinger = $('chkFingerTrail').checked;
+      const showHead = $('chkHeadAxes').checked && !useImu;
+
+      $('coordLabel').textContent = useImu
+        ? 'device_imu 局部坐标 (米)'
+        : (coordMode === 'follow' ? 'World +Z Up · 人眼后上方跟拍' : 'World +Z Up · 固定空间坐标 (米)');
+
+      // Update hands
+      for (let h = 0; h < 2; h++) {
+        const valid = isValid(f, h);
+        hand3d[h].group.visible = valid;
+        if (valid) {
+          for (let j = 0; j < 21; j++) {
+            const p = getJoint(arr, f, h, j);
+            hand3d[h].joints[j].position.set(p[0], p[1], p[2]);
+          }
+          const posAttr = hand3d[h].bones.geometry.getAttribute('position');
+          const buf = posAttr.array;
+          meta.bones.forEach(([a, b], bi) => {
+            const pa = getJoint(arr, f, h, a);
+            const pb = getJoint(arr, f, h, b);
+            const off = bi * 6;
+            buf[off] = pa[0]; buf[off+1] = pa[1]; buf[off+2] = pa[2];
+            buf[off+3] = pb[0]; buf[off+4] = pb[1]; buf[off+5] = pb[2];
+          });
+          posAttr.needsUpdate = true;
+        }
+      }
+
+      // Update wrist & fingertip trails
+      const winFrames = trailSec >= 900 ? f : Math.round(trailSec * 30);
+      const startF = Math.max(0, f - winFrames);
+      const baseColors = [new THREE.Color(0x00e5ff), new THREE.Color(0xff8a00)];
+      const bgCol = new THREE.Color(0x0c1b33);
+      const jumpCol = new THREE.Color(0xff4757);
+
+      function buildTrailForJoint(jointIdx, targetLines, enabled) {
+        for (let h = 0; h < 2; h++) {
+          if (!enabled || winFrames === 0) {
+            targetLines[h].visible = false;
+            continue;
+          }
+          const pts = [];
+          const cols = [];
+          const span = Math.max(1, f - startF);
+          for (let k = startF + 1; k <= f; k++) {
+            if (!isValid(k - 1, h) || !isValid(k, h)) continue;
+            const step = getStepMm(k, h);
+            const isBigJump = step > 60.0;
+            if (breakJump && isBigJump) continue;
+            const p0 = getJoint(arr, k - 1, h, jointIdx);
+            const p1 = getJoint(arr, k, h, jointIdx);
+            pts.push(p0[0], p0[1], p0[2], p1[0], p1[1], p1[2]);
+            const t0 = Math.pow((k - 1 - startF) / span, 1.4);
+            const t1 = Math.pow((k - startF) / span, 1.4);
+            const c0 = isBigJump ? jumpCol : bgCol.clone().lerp(baseColors[h], 0.15 + 0.85 * t0);
+            const c1 = isBigJump ? jumpCol : bgCol.clone().lerp(baseColors[h], 0.15 + 0.85 * t1);
+            cols.push(c0.r, c0.g, c0.b, c1.r, c1.g, c1.b);
+          }
+          const g = new THREE.BufferGeometry();
+          g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+          g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+          targetLines[h].geometry.dispose();
+          targetLines[h].geometry = g;
+          targetLines[h].visible = pts.length > 0;
+        }
+      }
+
+      buildTrailForJoint(0, wristTrails3d, true);
+      buildTrailForJoint(8, fingerTrails3d, showFinger);
+
+      // Update head pose & head trail
+      headGroup.visible = showHead;
+      headTrailLine.visible = showHead && winFrames > 0;
+      if (showHead) {
+        const off = f * 10;
+        // neck_pose stores: neck_pos[3], neck_quat_wxyz[4], head_center_world[3]
+        const nw = neckPose[off + 3], nx = neckPose[off + 4], ny = neckPose[off + 5], nz = neckPose[off + 6];
+        const hx = neckPose[off + 7], hy = neckPose[off + 8], hz = neckPose[off + 9];
+        headGroup.position.set(hx, hy, hz);
+        headGroup.quaternion.set(nx, ny, nz, nw);
+
+        if (winFrames > 0) {
+          const hPts = [];
+          for (let k = startF; k <= f; k++) {
+            const ko = k * 10;
+            hPts.push(neckPose[ko + 7], neckPose[ko + 8], neckPose[ko + 9]);
+          }
+          headTrailLine.geometry.dispose();
+          const hg = new THREE.BufferGeometry();
+          hg.setAttribute('position', new THREE.Float32BufferAttribute(hPts, 3));
+          headTrailLine.geometry = hg;
+        }
+      }
+
+      // Rear-above follow camera mode (matching H5 doc page 6)
+      if (coordMode === 'follow') {
+        const off = f * 10;
+        const nw = neckPose[off + 3], nx = neckPose[off + 4], ny = neckPose[off + 5], nz = neckPose[off + 6];
+        const hx = neckPose[off + 7], hy = neckPose[off + 8], hz = neckPose[off + 9];
+        const R = quatWxyzToMat3(nw, nx, ny, nz);
+        // Head forward (+X in head frame) projected onto world XY plane
+        let fx = R[0], fy = R[3];
+        const fn = Math.hypot(fx, fy) || 1;
+        fx /= fn; fy /= fn;
+        // Camera rear 0.42m, up 0.35m in H5 world coords
+        const cx_w = hx - 0.42 * fx;
+        const cy_w = hy - 0.42 * fy;
+        const cz_w = hz + 0.35;
+        // Target = midpoint of head & visible hands
+        let tx = hx + 0.25 * fx, ty = hy + 0.25 * fy, tz = hz - 0.35;
+        let cnt = 0, sx = 0, sy = 0, sz = 0;
+        for (let h = 0; h < 2; h++) {
+          if (isValid(f, h)) {
+            const w = getJoint(jointsWorld, f, h, 0);
+            sx += w[0]; sy += w[1]; sz += w[2]; cnt++;
+          }
+        }
+        if (cnt > 0) {
+          tx = 0.3 * hx + 0.7 * (sx / cnt);
+          ty = 0.3 * hy + 0.7 * (sy / cnt);
+          tz = 0.25 * hz + 0.75 * (sz / cnt);
+        }
+        // Convert H5 (x, y, z) -> Three.js (x, z, -y)
+        camera.position.set(cx_w, cz_w, -cy_w);
+        controls.target.set(tx, tz, -ty);
+        controls.update();
+      }
+    }
+
+    function update2D(f) {
+      ctx2d.clearRect(0, 0, 600, 800);
+      const camCfg = meta.cameras[activeCam];
+      const projMode = $('projSelect').value;
+      const trailMode = $('trail2dSelect').value;
+      const showBones = $('chk2dBones').checked;
+      const trailSec = parseFloat($('trailSecSelect').value);
+      const breakJump = $('chkBreakJump').checked;
+
+      // Current T_world_imu -> T_imu_world
+      const hOff = f * 7;
+      const tx = headPose[hOff], ty = headPose[hOff+1], tz = headPose[hOff+2];
+      const qw = headPose[hOff+3], qx = headPose[hOff+4], qy = headPose[hOff+5], qz = headPose[hOff+6];
+      const Rwi = quatWxyzToMat3(qw, qx, qy, qz);
+      // Riw = transpose(Rwi)
+      const Riw = [
+        Rwi[0], Rwi[3], Rwi[6],
+        Rwi[1], Rwi[4], Rwi[7],
+        Rwi[2], Rwi[5], Rwi[8],
+      ];
+
+      // 1. Draw 2D wrist trajectory (if enabled)
+      const winFrames = trailSec >= 900 ? Math.min(f, 300) : Math.round(trailSec * 30);
+      const startF = Math.max(0, f - winFrames);
+      if (trailMode !== 'off' && winFrames > 0) {
+        for (let h = 0; h < 2; h++) {
+          const baseHex = h === 0 ? [0, 229, 255] : [255, 138, 0];
+          const span = Math.max(1, f - startF);
+          let prevUv = null;
+          for (let k = startF; k <= f; k++) {
+            if (!isValid(k, h)) { prevUv = null; continue; }
+            const step = getStepMm(k, h);
+            if (breakJump && step > 60.0) { prevUv = null; }
+            let pImu;
+            if (trailMode === 'reproj') {
+              // Transform historical world point into CURRENT imu frame!
+              const pw = getJoint(jointsWorld, k, h, 0);
+              const dx = pw[0] - tx, dy = pw[1] - ty, dz = pw[2] - tz;
+              pImu = [
+                Riw[0]*dx + Riw[1]*dy + Riw[2]*dz,
+                Riw[3]*dx + Riw[4]*dy + Riw[5]*dz,
+                Riw[6]*dx + Riw[7]*dy + Riw[8]*dz,
+              ];
+            } else {
+              // Historical camera pixel (using historical imu point)
+              pImu = getJoint(jointsImu, k, h, 0);
+            }
+            const pc = applyT4(camCfg.T_cam_imu, pImu[0], pImu[1], pImu[2]);
+            const uv = projectPoint(pc[0], pc[1], pc[2], camCfg, projMode);
+            if (!uv || uv[0] < -100 || uv[0] > 700 || uv[1] < -100 || uv[1] > 900) {
+              prevUv = null; continue;
+            }
+            if (prevUv) {
+              const alpha = 0.12 + 0.85 * Math.pow((k - startF) / span, 1.3);
+              ctx2d.strokeStyle = step > 60.0
+                ? `rgba(255, 71, 87, ${alpha.toFixed(2)})`
+                : `rgba(${baseHex[0]}, ${baseHex[1]}, ${baseHex[2]}, ${alpha.toFixed(2)})`;
+              ctx2d.lineWidth = step > 60.0 ? 3.2 : 2.2;
+              ctx2d.beginPath();
+              ctx2d.moveTo(prevUv[0], prevUv[1]);
+              ctx2d.lineTo(uv[0], uv[1]);
+              ctx2d.stroke();
+            }
+            prevUv = uv;
+          }
+        }
+      }
+
+      // 2. Draw current 2D hand skeletons
+      for (let h = 0; h < 2; h++) {
+        if (!isValid(f, h)) continue;
+        const col = h === 0 ? COLOR_LEFT : COLOR_RIGHT;
+        const pts2d = new Array(21);
+        for (let j = 0; j < 21; j++) {
+          const pi = getJoint(jointsImu, f, h, j);
+          const pc = applyT4(camCfg.T_cam_imu, pi[0], pi[1], pi[2]);
+          pts2d[j] = projectPoint(pc[0], pc[1], pc[2], camCfg, projMode);
+        }
+        if (showBones) {
+          ctx2d.strokeStyle = col;
+          ctx2d.lineWidth = 2.2;
+          ctx2d.beginPath();
+          for (const [a, b] of meta.bones) {
+            if (pts2d[a] && pts2d[b]) {
+              ctx2d.moveTo(pts2d[a][0], pts2d[a][1]);
+              ctx2d.lineTo(pts2d[b][0], pts2d[b][1]);
+            }
+          }
+          ctx2d.stroke();
+        }
+        ctx2d.fillStyle = col;
+        for (let j = 0; j < 21; j++) {
+          if (!pts2d[j]) continue;
+          ctx2d.beginPath();
+          ctx2d.arc(pts2d[j][0], pts2d[j][1], j === 0 ? 4.5 : 3.0, 0, Math.PI * 2);
+          ctx2d.fill();
+        }
+      }
+
+      // Update HUDs & alerts
+      const lValid = isValid(f, 0);
+      const rValid = isValid(f, 1);
+      const lStep = getStepMm(f, 0);
+      const rStep = getStepMm(f, 1);
+      const lSup = camSupport[f * 2];
+      const rSup = camSupport[f * 2 + 1];
+
+      const bL = $('badgeLeft');
+      bL.className = lValid ? 'badge' : 'badge warn';
+      bL.innerHTML = `<span class="dot" style="background:var(--cyan)"></span>左手: ${lValid ? `有效 (${lSup}目)` : '缺失 MISSING'}`;
+
+      const bR = $('badgeRight');
+      bR.className = rValid ? 'badge' : 'badge warn';
+      bR.innerHTML = `<span class="dot" style="background:var(--orange)"></span>右手: ${rValid ? `有效 (${rSup}目)` : '缺失 MISSING'}`;
+
+      const maxStep = Math.max(lStep > 0 ? lStep : 0, rStep > 0 ? rStep : 0);
+      const bS = $('badgeStep');
+      bS.className = maxStep > 50 ? 'badge warn' : 'badge';
+      bS.textContent = `手腕步长 L:${lStep >= 0 ? lStep.toFixed(1) : '--'} / R:${rStep >= 0 ? rStep.toFixed(1) : '--'} mm`;
+
+      const alerts = [];
+      if (!lValid) alerts.push('左手当前帧缺失（已隐藏，不做伪造补全）');
+      if (!rValid) alerts.push('右手当前帧缺失（已隐藏，轨迹已断线）');
+      if (lStep > 50) alerts.push(`⚠ 左手异常跳变 ${lStep.toFixed(1)} mm/帧`);
+      if (rStep > 50) alerts.push(`⚠ 右手异常跳变 ${rStep.toFixed(1)} mm/帧`);
+      if (projMode === 'pinhole') alerts.push('当前为针孔失真对照模式（非 Double Sphere）');
+      $('alert2d').innerHTML = alerts.map(t => `<div class="pill-alert">${t}</div>`).join('');
+
+      const t = timestamps[f];
+      const vDeltaMs = Number.isFinite(videoEl.currentTime) ? Math.abs(videoEl.currentTime - t) * 1000 : 0;
+      $('hud2d').innerHTML =
+        `相机: ${activeCam} (600×800 ← 1200×1600 标定 0.5×) · 投影: ${projMode === 'ds' ? 'Double Sphere' : 'Naive Pinhole'}<br>` +
+        `时间: ${t.toFixed(2)}s · Frame #${f} · 视频/Pose偏差: ${vDeltaMs.toFixed(1)}ms · 无平滑/无补全`;
+    }
+
+    function fmtTime(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec - m * 60;
+      return `${String(m).padStart(2, '0')}:${s.toFixed(2).padStart(5, '0')}`;
+    }
+
+    function renderFrame(f, seekVideo = false) {
+      currentFrame = Math.max(0, Math.min(N - 1, f));
+      scrubber.value = currentFrame;
+      if (seekVideo && !Number.isNaN(videoEl.duration)) {
+        const targetT = currentFrame / 30.0;
+        if (Math.abs(videoEl.currentTime - targetT) > 0.015) {
+          videoEl.currentTime = targetT;
+        }
+      }
+      update2D(currentFrame);
+      update3D(currentFrame);
+      $('timeReadout').textContent = `${fmtTime(timestamps[currentFrame])} / ${fmtTime(meta.duration_s)} · #${currentFrame}`;
+    }
+
+    function resize3D() {
+      const w = stage3d.clientWidth;
+      const h = stage3d.clientHeight;
+      if (w > 0 && h > 0) {
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h, false);
+      }
+    }
+    window.addEventListener('resize', resize3D);
+
+    // Animation loop
+    function animate() {
+      requestAnimationFrame(animate);
+      if (isPlaying && !videoEl.paused) {
+        const vf = Math.min(N - 1, Math.round(videoEl.currentTime * 30.0));
+        if (vf !== currentFrame) {
+          renderFrame(vf, false);
+        }
+      }
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    async function fetchBin(url, TypedArrayCtor) {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`HTTP ${res.status} on ${url}`);
+      const buf = await res.arrayBuffer();
+      return new TypedArrayCtor(buf);
+    }
+
+    async function init() {
+      try {
+        loadMsg.textContent = '读取 meta.json...';
+        meta = await (await fetch('./meta.json')).json();
+        N = meta.frame_count;
+        scrubber.max = N - 1;
+
+        loadMsg.textContent = '读取 3,740 帧双手世界坐标、局部坐标与头部位姿...';
+        [timestamps, jointsWorld, jointsImu, handValid, camSupport, headPose, neckPose, wristStepMm] = await Promise.all([
+          fetchBin('./timestamps.f32', Float32Array),
+          fetchBin('./joints_world.f32', Float32Array),
+          fetchBin('./joints_imu.f32', Float32Array),
+          fetchBin('./hand_valid.u8', Uint8Array),
+          fetchBin('./cam_support.u8', Uint8Array),
+          fetchBin('./head_pose.f32', Float32Array),
+          fetchBin('./neck_pose.f32', Float32Array),
+          fetchBin('./wrist_step_mm.f32', Float32Array),
+        ]);
+
+        // Build 3D coordinate cube
+        const cubeInfo = buildWorldCube(meta.world_bounds.min, meta.world_bounds.max);
+        // Convert cube center H5 (x, y, z) -> Three.js (x, z, -y)
+        defaultCenter3.set(cubeInfo.center[0], cubeInfo.center[2], -cubeInfo.center[1]);
+        resize3D();
+        resetCameraView();
+
+        // Populate bookmarks
+        const bmBar = $('bookmarkBar');
+        for (const bm of meta.bookmarks) {
+          const btn = document.createElement('button');
+          btn.className = 'bm-btn' + (bm.label.includes('跳变') || bm.label.includes('缺失') ? ' anom' : '');
+          btn.textContent = bm.label;
+          btn.onclick = () => {
+            videoEl.pause();
+            isPlaying = false;
+            $('btnPlay').textContent = '播放';
+            renderFrame(bm.frame, true);
+          };
+          bmBar.appendChild(btn);
+        }
+
+        // Populate anomaly timeline markers
+        const anomBar = $('anomBar');
+        for (const seg of meta.missing_segments.right) {
+          const el = document.createElement('div');
+          el.className = 'anom-seg';
+          el.style.left = `${(100 * seg.start / N).toFixed(2)}%`;
+          el.style.width = `${Math.max(0.4, 100 * seg.len / N).toFixed(2)}%`;
+          el.style.background = '#ff8a00';
+          el.title = `右手缺失: #${seg.start}-${seg.end} (${seg.len}帧)`;
+          anomBar.appendChild(el);
+        }
+        for (const seg of meta.missing_segments.left) {
+          const el = document.createElement('div');
+          el.className = 'anom-seg';
+          el.style.left = `${(100 * seg.start / N).toFixed(2)}%`;
+          el.style.width = `${Math.max(0.35, 100 * seg.len / N).toFixed(2)}%`;
+          el.style.background = '#00e5ff';
+          el.title = `左手缺失: #${seg.start}-${seg.end} (${seg.len}帧)`;
+          anomBar.appendChild(el);
+        }
+        for (const jf of meta.jump_frames.left) {
+          const el = document.createElement('div');
+          el.className = 'anom-seg';
+          el.style.left = `${(100 * jf.frame / N).toFixed(2)}%`;
+          el.style.width = '3px';
+          el.style.background = '#ff4757';
+          el.title = `左手异常跳变: #${jf.frame} (${jf.step_mm}mm)`;
+          anomBar.appendChild(el);
+        }
+
+        // Load video
+        loadMsg.textContent = '加载 ch1_h264.mp4...';
+        videoEl.addEventListener('seeked', () => {
+          update2D(currentFrame);
+        });
+        await new Promise((resolve) => {
+          videoEl.onloadedmetadata = resolve;
+          videoEl.onerror = resolve;
+          videoEl.src = meta.cameras.ch1.video_file;
+        });
+
+        // Wire controls
+        $('btnPlay').onclick = () => {
+          if (videoEl.paused) {
+            videoEl.play();
+            isPlaying = true;
+            $('btnPlay').textContent = '暂停';
+          } else {
+            videoEl.pause();
+            isPlaying = false;
+            $('btnPlay').textContent = '播放';
+          }
+        };
+        $('btnPrev').onclick = () => { videoEl.pause(); isPlaying = false; $('btnPlay').textContent = '播放'; renderFrame(currentFrame - 1, true); };
+        $('btnNext').onclick = () => { videoEl.pause(); isPlaying = false; $('btnPlay').textContent = '播放'; renderFrame(currentFrame + 1, true); };
+        scrubber.oninput = () => {
+          videoEl.pause();
+          isPlaying = false;
+          $('btnPlay').textContent = '播放';
+          renderFrame(parseInt(scrubber.value, 10), true);
+        };
+        $('speedSelect').onchange = () => { videoEl.playbackRate = parseFloat($('speedSelect').value); };
+        $('camSelect').onchange = async () => {
+          activeCam = $('camSelect').value;
+          const wasPlaying = !videoEl.paused;
+          videoEl.pause();
+          const t = currentFrame / 30.0;
+          await new Promise((resolve) => {
+            videoEl.onloadedmetadata = resolve;
+            videoEl.src = meta.cameras[activeCam].video_file;
+          });
+          videoEl.currentTime = t;
+          videoEl.playbackRate = parseFloat($('speedSelect').value);
+          renderFrame(currentFrame, false);
+          if (wasPlaying) videoEl.play();
+        };
+        for (const id of ['projSelect', 'trail2dSelect', 'chk2dBones', 'trailSecSelect', 'chkBreakJump', 'chkFingerTrail', 'chkHeadAxes']) {
+          $(id).onchange = () => renderFrame(currentFrame, false);
+        }
+        $('coordSelect').onchange = () => {
+          resetCameraView();
+          renderFrame(currentFrame, false);
+        };
+        $('btnResetCam').onclick = resetCameraView;
+
+        window.addEventListener('keydown', (e) => {
+          if (e.code === 'Space') { e.preventDefault(); $('btnPlay').click(); }
+          else if (e.code === 'ArrowLeft') { e.preventDefault(); $('btnPrev').click(); }
+          else if (e.code === 'ArrowRight') { e.preventDefault(); $('btnNext').click(); }
+        });
+
+        // Expose quick API for automated verification/inspection
+        window.__demo = {
+          jumpTo: (f) => {
+            videoEl.pause(); isPlaying = false; $('btnPlay').textContent = '播放';
+            renderFrame(f, true);
+          },
+          setOption: (id, val) => {
+            const el = $(id);
+            if (el.type === 'checkbox') el.checked = !!val;
+            else el.value = val;
+            el.dispatchEvent(new Event('change'));
+          }
+        };
+
+        renderFrame(600, true);
+        loadingEl.style.display = 'none';
+        animate();
+      } catch (err) {
+        loadMsg.textContent = '加载失败: ' + err.message;
+        console.error(err);
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>

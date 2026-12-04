@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>无本体手部可视化渲染验证 · 在线原型入口</title>
+  <style>
+    :root {
+      --bg: #0b1220;
+      --card: #121c30;
+      --border: #233554;
+      --text: #e6eef9;
+      --muted: #93a7c6;
+      --cyan: #00e5ff;
+      --orange: #ff8a00;
+      --accent: #3b82f6;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+      background: radial-gradient(circle at top right, #162544, var(--bg) 55%);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 20px;
+    }
+    .wrap { max-width: 920px; width: 100%; }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(0, 229, 255, 0.12);
+      border: 1px solid rgba(0, 229, 255, 0.3);
+      color: var(--cyan);
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 14px;
+    }
+    h1 { margin: 0 0 10px; font-size: 28px; letter-spacing: -0.3px; }
+    .sub { margin: 0 0 28px; color: var(--muted); font-size: 14px; line-height: 1.6; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 20px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform .15s ease, border-color .15s ease;
+    }
+    .card:hover { transform: translateY(-2px); border-color: #3b598a; }
+    .tag {
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 8px;
+      letter-spacing: 0.3px;
+    }
+    .tag.prod { color: var(--cyan); }
+    .tag.qa { color: var(--orange); }
+    .card h2 { margin: 0 0 10px; font-size: 20px; }
+    .card p { margin: 0 0 14px; color: var(--muted); font-size: 13.5px; line-height: 1.65; }
+    .meta {
+      list-style: none;
+      padding: 0;
+      margin: 0 0 20px;
+      font-size: 13px;
+      color: #c2d1e8;
+      line-height: 1.8;
+    }
+    .meta li::before { content: "• "; color: var(--cyan); }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 11px 18px;
+      border-radius: 9px;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 14px;
+      transition: opacity .15s ease;
+    }
+    .btn:hover { opacity: 0.9; }
+    .btn.primary { background: linear-gradient(135deg, #00c6ff, #2563eb); color: #fff; }
+    .btn.secondary { background: #1e2d48; border: 1px solid #35507c; color: var(--text); }
+    .foot {
+      margin-top: 24px;
+      font-size: 12.5px;
+      color: var(--muted);
+      line-height: 1.6;
+      border-top: 1px solid rgba(255,255,255,0.08);
+      padding-top: 16px;
+    }
+    code { background: rgba(255,255,255,0.07); padding: 1px 6px; border-radius: 4px; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <span class="badge">ABC-Data V2.5 · AperEgo4 真实 H5 样例实测</span>
+    <h1>无本体手部可视化渲染 · 在线验证原型</h1>
+    <p class="sub">
+      基于真实无本体数采样例 <code>hmi-0c1ea96ad742a0c6f58059e057cfaedd_repaired.h5</code>（3,740 帧 / 124.63 秒 / 30fps）构建的两个可交互渲染方案原型，供团队直接评审体验。
+    </p>
+    <div class="grid">
+      <div class="card">
+        <div>
+          <div class="tag prod">方案 B · 推荐生产接入 Studio</div>
+          <h2>Three.js + Canvas 双视图原型</h2>
+          <p>模拟 ABC-Data 现有 Studio 播放器扩展形态：左屏 2D Double Sphere 广角投影骨架与补偿转头轨迹，右屏 Three.js 3D 骨架、渐变轨迹与三视角切换。</p>
+          <ul class="meta">
+            <li>支持 ch1/ch2 相机切换、三视角与异常跳变标红/断线</li>
+            <li>全量 3,740 帧位姿仅 4.08 MB，打开速度快</li>
+            <li>建议重点查看帧 <code>#600</code>、<code>#1500</code> 与跳变帧 <code>#2805</code></li>
+          </ul>
+        </div>
+        <a class="btn primary" href="./threejs/">打开 Three.js 双视图原型 →</a>
+      </div>
+      <div class="card">
+        <div>
+          <div class="tag qa">方案 A · 推荐算法与质检离线快查</div>
+          <h2>Rerun Web Viewer 实机验证</h2>
+          <p>自托管 Rerun 0.44.0 WebAssembly 查看器，自动加载全量 3,740 帧 <code>rerun_verification.rrd</code>（44.65 MB），含双视图 Blueprint 与单帧步长/有效状态曲线。</p>
+          <ul class="meta">
+            <li>首次打开需下载 WASM 与 .rrd 数据包，请耐心等待约 15–30 秒</li>
+            <li>底部时间轴可直观核对左右手缺失段与 156.3 mm 单帧跳变尖峰</li>
+            <li>仅限桌面端现代浏览器（Chrome / Edge / Safari / Firefox）</li>
+          </ul>
+        </div>
+        <a class="btn secondary" href="./rerun/">打开 Rerun Web Viewer →</a>
+      </div>
+    </div>
+    <div class="foot">
+      注：两个原型均为纯前端静态部署（GitHub Pages），视频与位姿文件均通过 HTTPS 加载；若首次打开 Rerun 加载较慢，待浏览器缓存 WASM 后二次进入将大幅提速。
+    </div>
+  </div>
+</body>
+</html>
