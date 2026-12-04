@@ -3,50 +3,183 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>无本体手部可视化渲染验证 · 在线原型入口</title>
+  <title>无本体手部可视化渲染 · 在线验证与接入方案</title>
   <style>
     :root {
-      --bg: #0b1220;
-      --card: #121c30;
-      --border: #233554;
-      --text: #e6eef9;
-      --muted: #93a7c6;
+      --bg: #070e1a;
+      --bg-elev: #0d1729;
+      --card: #101d33;
+      --card-hover: #14243f;
+      --border: rgba(148, 179, 224, 0.16);
+      --border-strong: rgba(148, 179, 224, 0.28);
+      --text: #eaf1fb;
+      --text-2: #b9c9e2;
+      --muted: #8499b8;
       --cyan: #00e5ff;
+      --cyan-dim: rgba(0, 229, 255, 0.12);
       --orange: #ff8a00;
-      --accent: #3b82f6;
+      --orange-dim: rgba(255, 138, 0, 0.12);
+      --blue: #3b82f6;
+      --danger: #ff4757;
+      --danger-dim: rgba(255, 71, 87, 0.12);
+      --ok: #2ed573;
+      --ok-dim: rgba(46, 213, 115, 0.12);
     }
+
     * { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
     body {
       margin: 0;
       min-height: 100vh;
-      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
-      background: radial-gradient(circle at top right, #162544, var(--bg) 55%);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", sans-serif;
+      background:
+        radial-gradient(900px 520px at 88% -8%, rgba(37, 99, 235, 0.22), transparent 62%),
+        radial-gradient(640px 420px at 10% 6%, rgba(0, 229, 255, 0.09), transparent 58%),
+        var(--bg);
       color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: inherit; }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.86em;
+      background: rgba(148, 179, 224, 0.11);
+      border: 1px solid rgba(148, 179, 224, 0.14);
+      padding: 1px 6px;
+      border-radius: 5px;
+      color: #d7e7ff;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 40px 24px 64px;
+    }
+
+    /* Top Nav */
+    .topbar {
       display: flex;
       align-items: center;
-      justify-content: center;
-      padding: 32px 20px;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 32px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
     }
-    .wrap { max-width: 920px; width: 100%; }
-    .badge {
-      display: inline-block;
-      padding: 4px 10px;
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-2);
+    }
+
+    .brand-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 12px rgba(0, 229, 255, 0.7);
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 18px;
+      flex-wrap: wrap;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .nav-links a {
+      text-decoration: none;
+      transition: color 0.15s ease;
+    }
+
+    .nav-links a:hover { color: var(--text); }
+
+    /* Hero */
+    .hero { margin-bottom: 28px; }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 12px;
       border-radius: 999px;
-      background: rgba(0, 229, 255, 0.12);
-      border: 1px solid rgba(0, 229, 255, 0.3);
+      background: var(--cyan-dim);
+      border: 1px solid rgba(0, 229, 255, 0.28);
       color: var(--cyan);
       font-size: 12px;
       font-weight: 600;
       margin-bottom: 14px;
     }
-    h1 { margin: 0 0 10px; font-size: 28px; letter-spacing: -0.3px; }
-    .sub { margin: 0 0 28px; color: var(--muted); font-size: 14px; line-height: 1.6; }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
-      gap: 20px;
+
+    h1 {
+      margin: 0 0 12px;
+      font-size: clamp(26px, 3.2vw, 34px);
+      line-height: 1.25;
+      letter-spacing: -0.4px;
+      font-weight: 700;
     }
-    .card {
+
+    .hero-sub {
+      margin: 0;
+      max-width: 860px;
+      color: var(--text-2);
+      font-size: 14.5px;
+      line-height: 1.75;
+    }
+
+    /* Key KPI strip */
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin: 22px 0 26px;
+    }
+
+    .kpi {
+      background: rgba(16, 29, 51, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+
+    .kpi-val {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+      margin-bottom: 3px;
+    }
+
+    .kpi-val.cyan { color: var(--cyan); }
+    .kpi-val.ok { color: var(--ok); }
+
+    .kpi-label {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    /* Prototype Cards */
+    .demo-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+      margin-bottom: 44px;
+    }
+
+    .demo-card {
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 14px;
@@ -54,91 +187,789 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      transition: transform .15s ease, border-color .15s ease;
+      transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
     }
-    .card:hover { transform: translateY(-2px); border-color: #3b598a; }
+
+    .demo-card.featured {
+      border-color: rgba(0, 229, 255, 0.34);
+      box-shadow: 0 12px 36px -20px rgba(0, 229, 255, 0.35);
+    }
+
+    .demo-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--border-strong);
+      background: var(--card-hover);
+    }
+
+    .tag-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
     .tag {
       font-size: 12px;
       font-weight: 600;
-      margin-bottom: 8px;
-      letter-spacing: 0.3px;
+      letter-spacing: 0.2px;
     }
+
     .tag.prod { color: var(--cyan); }
     .tag.qa { color: var(--orange); }
-    .card h2 { margin: 0 0 10px; font-size: 20px; }
-    .card p { margin: 0 0 14px; color: var(--muted); font-size: 13.5px; line-height: 1.65; }
-    .meta {
+
+    .pill {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-2);
+      border: 1px solid var(--border);
+    }
+
+    .demo-card h2 {
+      margin: 0 0 8px;
+      font-size: 20px;
+      letter-spacing: -0.2px;
+    }
+
+    .demo-card p {
+      margin: 0 0 14px;
+      color: var(--muted);
+      font-size: 13.5px;
+      line-height: 1.65;
+    }
+
+    .bullet-list {
       list-style: none;
       padding: 0;
       margin: 0 0 20px;
       font-size: 13px;
-      color: #c2d1e8;
-      line-height: 1.8;
+      color: var(--text-2);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
     }
-    .meta li::before { content: "• "; color: var(--cyan); }
+
+    .bullet-list li {
+      padding-left: 14px;
+      position: relative;
+    }
+
+    .bullet-list li::before {
+      content: "";
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--cyan);
+      position: absolute;
+      left: 0;
+      top: 9px;
+    }
+
+    .demo-card.qa-card .bullet-list li::before { background: var(--orange); }
+
     .btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      gap: 8px;
       padding: 11px 18px;
-      border-radius: 9px;
+      border-radius: 10px;
       text-decoration: none;
       font-weight: 600;
       font-size: 14px;
-      transition: opacity .15s ease;
+      transition: opacity 0.15s ease, transform 0.12s ease;
     }
-    .btn:hover { opacity: 0.9; }
-    .btn.primary { background: linear-gradient(135deg, #00c6ff, #2563eb); color: #fff; }
-    .btn.secondary { background: #1e2d48; border: 1px solid #35507c; color: var(--text); }
-    .foot {
-      margin-top: 24px;
-      font-size: 12.5px;
+
+    .btn:hover { opacity: 0.92; }
+
+    .btn.primary {
+      background: linear-gradient(135deg, #00c6ff, #2563eb);
+      color: #ffffff;
+    }
+
+    .btn.secondary {
+      background: #1a2a45;
+      border: 1px solid rgba(148, 179, 224, 0.28);
+      color: var(--text);
+    }
+
+    /* Sections */
+    .section {
+      margin-bottom: 42px;
+    }
+
+    .sec-head {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      margin-bottom: 16px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .sec-num {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--cyan);
+      background: var(--cyan-dim);
+      border: 1px solid rgba(0, 229, 255, 0.22);
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+
+    .sec-title {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: -0.2px;
+    }
+
+    .sec-desc {
+      margin: 0 0 18px;
+      font-size: 14px;
+      color: var(--text-2);
+      line-height: 1.72;
+    }
+
+    /* Section 01: Background & Goals */
+    .goals-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    .goal-card {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+    }
+
+    .goal-step {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--cyan);
+      margin-bottom: 6px;
+    }
+
+    .goal-card h3 {
+      margin: 0 0 6px;
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .goal-card p {
+      margin: 0;
+      font-size: 13px;
       color: var(--muted);
       line-height: 1.6;
-      border-top: 1px solid rgba(255,255,255,0.08);
-      padding-top: 16px;
     }
-    code { background: rgba(255,255,255,0.07); padding: 1px 6px; border-radius: 4px; font-size: 12px; }
+
+    .callout {
+      background: linear-gradient(90deg, rgba(0, 229, 255, 0.08), rgba(37, 99, 235, 0.06));
+      border: 1px solid rgba(0, 229, 255, 0.22);
+      border-left: 3px solid var(--cyan);
+      border-radius: 10px;
+      padding: 14px 18px;
+      font-size: 13.5px;
+      color: var(--text-2);
+      line-height: 1.7;
+    }
+
+    .callout strong { color: var(--text); }
+
+    /* Section 02: H5 Data Inventory */
+    .data-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    .data-card {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+    }
+
+    .data-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    .data-head h3 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .data-badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .data-badge.ok {
+      background: var(--ok-dim);
+      color: var(--ok);
+      border: 1px solid rgba(46, 213, 115, 0.28);
+    }
+
+    .data-badge.warn {
+      background: var(--orange-dim);
+      color: var(--orange);
+      border: 1px solid rgba(255, 138, 0, 0.3);
+    }
+
+    .data-path {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      color: #8cc4ff;
+      margin-bottom: 8px;
+      word-break: break-all;
+    }
+
+    .data-card p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.65;
+    }
+
+    .data-card strong { color: var(--text-2); }
+
+    .pitfall-strip {
+      background: rgba(255, 71, 87, 0.07);
+      border: 1px solid rgba(255, 71, 87, 0.24);
+      border-radius: 12px;
+      padding: 14px 18px;
+      font-size: 13px;
+      color: var(--text-2);
+      line-height: 1.7;
+    }
+
+    .pitfall-strip .p-title {
+      color: #ff7b86;
+      font-weight: 700;
+      margin-bottom: 6px;
+      font-size: 13.5px;
+    }
+
+    .pitfall-list {
+      margin: 0;
+      padding-left: 18px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px 20px;
+    }
+
+    /* Section 03: Workload Breakdown */
+    .work-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    .work-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .work-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .work-role {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .effort {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: var(--cyan-dim);
+      color: var(--cyan);
+      white-space: nowrap;
+    }
+
+    .work-card.fe .effort {
+      background: rgba(59, 130, 246, 0.16);
+      color: #7db4ff;
+    }
+
+    .work-card.qa .effort {
+      background: var(--orange-dim);
+      color: var(--orange);
+    }
+
+    .work-items {
+      margin: 0;
+      padding-left: 16px;
+      font-size: 13px;
+      color: var(--text-2);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      line-height: 1.58;
+    }
+
+    .work-items strong { color: var(--text); }
+
+    .scope-table-wrap {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .scope-row {
+      display: grid;
+      grid-template-columns: 150px 1fr;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+    }
+
+    .scope-row:last-child { border-bottom: none; }
+
+    .scope-key {
+      padding: 12px 16px;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.025);
+      border-right: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+    }
+
+    .scope-key.p0 { color: var(--cyan); }
+    .scope-key.p1 { color: #7db4ff; }
+    .scope-key.out { color: var(--muted); }
+
+    .scope-val {
+      padding: 12px 16px;
+      color: var(--text-2);
+      line-height: 1.65;
+    }
+
+    /* Section 04: Review Checkpoints + Docs */
+    .check-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .check-card {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 14px 15px;
+    }
+
+    .check-frame {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--cyan);
+      margin-bottom: 4px;
+    }
+
+    .check-frame.alert { color: #ff6b78; }
+
+    .check-card h4 {
+      margin: 0 0 4px;
+      font-size: 13.5px;
+      font-weight: 600;
+    }
+
+    .check-card p {
+      margin: 0;
+      font-size: 12.5px;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    .docs-bar {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .docs-label {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .docs-label strong {
+      color: var(--text);
+      display: block;
+      margin-bottom: 2px;
+      font-size: 14px;
+    }
+
+    .doc-links {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .doc-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+      color: var(--text-2);
+      text-decoration: none;
+      transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+    }
+
+    .doc-link:hover {
+      border-color: rgba(0, 229, 255, 0.45);
+      color: var(--text);
+      background: rgba(0, 229, 255, 0.08);
+    }
+
+    footer {
+      margin-top: 28px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      font-size: 12.5px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    @media (max-width: 900px) {
+      .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .demo-grid, .data-grid, .pitfall-list { grid-template-columns: 1fr; }
+      .goals-grid, .work-grid { grid-template-columns: 1fr; }
+      .check-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 560px) {
+      .container { padding: 24px 16px 48px; }
+      .kpi-strip, .check-grid { grid-template-columns: 1fr; }
+      .scope-row { grid-template-columns: 1fr; }
+      .scope-key { border-right: none; border-bottom: 1px solid var(--border); }
+    }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <span class="badge">ABC-Data V2.5 · AperEgo4 真实 H5 样例实测</span>
-    <h1>无本体手部可视化渲染 · 在线验证原型</h1>
-    <p class="sub">
-      基于真实无本体数采样例 <code>hmi-0c1ea96ad742a0c6f58059e057cfaedd_repaired.h5</code>（3,740 帧 / 124.63 秒 / 30fps）构建的两个可交互渲染方案原型，供团队直接评审体验。
-    </p>
-    <div class="grid">
-      <div class="card">
+  <div class="container">
+    <nav class="topbar">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span>ABC-Data V2.5 · 无本体（AperEgo4）手部可视化验证</span>
+      </div>
+      <div class="nav-links">
+        <a href="#demos">在线原型</a>
+        <a href="#background">背景与目标</a>
+        <a href="#dataset">样例数据画像</a>
+        <a href="#workload">研发工作量</a>
+        <a href="#checkpoints">评审看点</a>
+      </div>
+    </nav>
+
+    <!-- Hero -->
+    <header class="hero" id="demos">
+      <div class="eyebrow">真实 H5 样例端到端跑通 · 供产品 / 前端 / 云端 / 算法联合评审</div>
+      <h1>无本体手部可视化渲染 · 在线验证原型</h1>
+      <p class="hero-sub">
+        基于真实无本体数采样例 <code>hmi-0c1ea96ad742a0c6f58059e057cfaedd_repaired.h5</code>（264.5 MB，3,740 帧 / 124.63 秒 / 30fps）构建的两套交互式渲染方案原型。点击下方按钮可直接体验真实渲染效果，往下滚动可快速了解接入背景、H5 已有数据边界及前后端落地工作量。
+      </p>
+
+      <div class="kpi-strip">
+        <div class="kpi">
+          <div class="kpi-val cyan">3,740 帧</div>
+          <div class="kpi-label">实测真实 H5（124.63s · 30fps · 4 路视频 + 402Hz IMU）</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-val">4.08 MB</div>
+          <div class="kpi-label">全量头手位姿紧凑二进制（浏览器 &lt; 1ms 零拷贝解析）</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-val ok">0.0 ms / 4.9 ms</div>
+          <div class="kpi-label">线上实测 HTTP 206 跳帧同步偏差 / 连续播放偏差</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-val">6–8 人天</div>
+          <div class="kpi-label">契约冻结后云端与前端并行开发 + 联调验收总周期</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Prototype Entry Cards -->
+    <section class="demo-grid" aria-label="在线原型入口">
+      <div class="demo-card featured">
         <div>
-          <div class="tag prod">方案 B · 推荐生产接入 Studio</div>
+          <div class="tag-row">
+            <span class="tag prod">方案 B · 推荐正式接入 Studio 播放器</span>
+            <span class="pill">生产首选</span>
+          </div>
           <h2>Three.js + Canvas 双视图原型</h2>
-          <p>模拟 ABC-Data 现有 Studio 播放器扩展形态：左屏 2D Double Sphere 广角投影骨架与补偿转头轨迹，右屏 Three.js 3D 骨架、渐变轨迹与三视角切换。</p>
-          <ul class="meta">
-            <li>支持 ch1/ch2 相机切换、三视角与异常跳变标红/断线</li>
-            <li>全量 3,740 帧位姿仅 4.08 MB，打开速度快</li>
-            <li>建议重点查看帧 <code>#600</code>、<code>#1500</code> 与跳变帧 <code>#2805</code></li>
+          <p>模拟 ABC-Data 现有 Studio 播放器扩展形态：左屏 2D Double Sphere 广角投影骨架与补偿转头轨迹，右屏 Three.js 三维骨架、渐变断线轨迹与三视角切换。</p>
+          <ul class="bullet-list">
+            <li>支持 <code>ch1 / ch2</code> 前双目切换、世界立方体 / 后上方跟拍 / 设备局部三视角</li>
+            <li>全量 3,740 帧位姿仅 4.08 MB，转码后 H.264 视频支持 HTTP 206 秒级拖拽</li>
+            <li>底部时间轴内置缺失段与单帧 &gt;60 mm 异常跳变红线，支持点击直达核查</li>
           </ul>
         </div>
         <a class="btn primary" href="./threejs/">打开 Three.js 双视图原型 →</a>
       </div>
-      <div class="card">
+
+      <div class="demo-card qa-card">
         <div>
-          <div class="tag qa">方案 A · 推荐算法与质检离线快查</div>
+          <div class="tag-row">
+            <span class="tag qa">方案 A · 推荐算法与质检离线快查</span>
+            <span class="pill">离线辅助</span>
+          </div>
           <h2>Rerun Web Viewer 实机验证</h2>
-          <p>自托管 Rerun 0.44.0 WebAssembly 查看器，自动加载全量 3,740 帧 <code>rerun_verification.rrd</code>（44.65 MB），含双视图 Blueprint 与单帧步长/有效状态曲线。</p>
-          <ul class="meta">
-            <li>首次打开需下载 WASM 与 .rrd 数据包，请耐心等待约 15–30 秒</li>
-            <li>底部时间轴可直观核对左右手缺失段与 156.3 mm 单帧跳变尖峰</li>
-            <li>仅限桌面端现代浏览器（Chrome / Edge / Safari / Firefox）</li>
+          <p>自托管 Rerun 0.44.0 WebAssembly 查看器，免参数自动加载全量 3,740 帧 <code>rerun_verification.rrd</code>（44.65 MB），含双视图 Blueprint 与质量监测曲线。</p>
+          <ul class="bullet-list">
+            <li>Python 约 4 秒即可生成离线 <code>.rrd</code> 核查包，适合算法迭代对比与标定抽检</li>
+            <li>底部时间轴同步展示左右手单帧手腕位移（mm）与 <code>valid</code> 有效状态曲线</li>
+            <li>首次打开需下载 WASM 与数据包约等待 15–30 秒，仅限桌面端现代浏览器</li>
           </ul>
         </div>
         <a class="btn secondary" href="./rerun/">打开 Rerun Web Viewer →</a>
       </div>
-    </div>
-    <div class="foot">
-      注：两个原型均为纯前端静态部署（GitHub Pages），视频与位姿文件均通过 HTTPS 加载；若首次打开 Rerun 加载较慢，待浏览器缓存 WASM 后二次进入将大幅提速。
-    </div>
+    </section>
+
+    <!-- 01 Background & Goals -->
+    <section class="section" id="background">
+      <div class="sec-head">
+        <span class="sec-num">01</span>
+        <h2 class="sec-title">背景与目标：我们要解决什么问题</h2>
+      </div>
+      <p class="sec-desc">
+        无本体数采（联合影像 AperEgo4 四目头环 + IMU）的数据在云端已经具备算法解算好的<strong>头部全局位姿（<code>head_pose</code>）</strong>与<strong>左右手 21 关节点三维坐标（<code>hand_pose</code>，含设备坐标与世界坐标）</strong>——平台端<strong>不需要重跑任何手部识别模型</strong>。现阶段缺的是把这些已有三维点清晰画进现有 ABC-Data Studio 播放器，让采集验收、标注和算法排查能直接看清三件事：
+      </p>
+      <div class="goals-grid">
+        <div class="goal-card">
+          <div class="goal-step">目标 01 · 视频叠加层</div>
+          <h3>左屏原视频：2D 骨架 + 重投影轨迹</h3>
+          <p>在第一视角视频上按 Double Sphere 广角模型精准叠加左右手 21 关节 5 指骨架，并叠加反投补偿转头后的 2D 手部轨迹，直观核对贴合度与手指动作。</p>
+        </div>
+        <div class="goal-card">
+          <div class="goal-step">目标 02 · 三维联动面板</div>
+          <h3>右屏三维空间：双手骨架 + 渐变轨迹</h3>
+          <p>在世界坐标系（+Z 向上）中同步呈现双手 3D 骨架、1/3/5s 渐变断线手腕轨迹及头部朝向轴，支持自由旋转和人眼后上方跟拍视角切换。</p>
+        </div>
+        <div class="goal-card">
+          <div class="goal-step">目标 03 · 标注验收闭环</div>
+          <h3>同一时间轴：无缝衔接现有业务流</h3>
+          <p>播放、逐帧微调、拖动定位与质量异常轨统一由 Studio 时间轴驱动，片段标注绑定原始 <code>timestamp_ns</code>，直接复用既有整体标注、片段标注与验收流。</p>
+        </div>
+      </div>
+      <div class="callout">
+        <strong>核心架构策略：不另起新播放器。</strong>ABC-Data 现有【播放 / 标注 / 验收】界面本身已是支持「面板 / 话题 / JSON 布局」和自定义 3D 面板（如【爱宝模型】URDF 窗口）的 Studio 架构。本次只需在现有播放器内扩展 <strong>视频 2D 叠加层</strong> 与 <strong>【手部三维视图】Three.js 面板</strong>；Rerun 仅作算法/质检离线快查，不强行嵌入生产标注页。
+      </div>
+    </section>
+
+    <!-- 02 H5 Sample Data -->
+    <section class="section" id="dataset">
+      <div class="sec-head">
+        <span class="sec-num">02</span>
+        <h2 class="sec-title">样例中提供了哪些数据（实测字段与质量边界）</h2>
+      </div>
+      <p class="sec-desc">
+        已对真实样例 <code>hmi-0c1ea96ad742a0c6f58059e057cfaedd_repaired.h5</code>（264.52 MB，3,740 帧）逐字段拆包校验，原始 H5 内部已经提供以下四类完整数据：
+      </p>
+      <div class="data-grid">
+        <div class="data-card">
+          <div class="data-head">
+            <h3>① 四路第一视角视频 + 402Hz IMU</h3>
+            <span class="data-badge ok">时间轴 1:1 严格对齐</span>
+          </div>
+          <div class="data-path">/observations/camera/rgb/{head,left,right,chest}/video · /observations/imu/main</div>
+          <p>四路均为 <strong>600×800 竖屏 30fps HEVC</strong>（单路 ~64.3 MB）。实测 <strong><code>ch1 (left)</code> 与 <code>ch2 (right)</code> 为前下双目主视角</strong>（双手覆盖率 99.9–100%），<code>ch0 (head)</code> 为右斜视、<code>ch3 (chest)</code> 为左斜视；末尾 <code>#3739</code> 含 <code>is_filled=1</code> 补帧标志。</p>
+        </div>
+
+        <div class="data-card">
+          <div class="data-head">
+            <h3>② 原厂四目广角标定参数</h3>
+            <span class="data-badge warn">Double Sphere 非针孔 + 2:1 缩放</span>
+          </div>
+          <div class="data-path">/derived/head_pose/source/factory_calibration_json（降级 /infos/camera_params/chest.json）</div>
+          <p>包含 <code>ch0</code>–<code>ch3</code> 的 <code>T_cam_imu</code> 外参（直接左乘，不可求逆）与 6 参数 Double Sphere 内参。标定分辨率为 <strong>1200×1600</strong>，是内嵌视频 <strong>600×800</strong> 的 2 倍，投影后须乘 <code>0.5×</code> 缩放。</p>
+        </div>
+
+        <div class="data-card">
+          <div class="data-head">
+            <h3>③ 头部全局位姿与颈部参考轴</h3>
+            <span class="data-badge ok">覆盖率 100.0%</span>
+          </div>
+          <div class="data-path">/derived/head_pose/{position_m, quaternion_wxyz, neck/*}</div>
+          <p>由 Basalt VIO + 全局回环解算（<code>T_world_imu</code>，世界 +Z 向上，四元数 <code>wxyz</code>），相邻帧步长 P95 仅 <code>4.60 mm / 0.72°</code>，实测能有效解耦转头动作；注意属性标明 <code>absolute_accuracy=unverified</code>（无外部动捕真值）。</p>
+        </div>
+
+        <div class="data-card">
+          <div class="data-head">
+            <h3>④ 双手 21 关节 3D 坐标与有效掩码</h3>
+            <span class="data-badge warn">存在真实边缘缺失与偶发跳变</span>
+          </div>
+          <div class="data-path">/derived/hand_pose/{joints_xyz_m, joints_xyz_world_m, valid, camera_support, joint_angles_rad}</div>
+          <p>自带标准 21 关节 5 指链顺序（固定骨长拟合，指骨长度标准差 <code>0.00 mm</code>）。实测左手有效 <strong>99.60%</strong>、右手有效 <strong>96.68%</strong>（共 4 段缺失，最长 44 帧）；左手在 <code>#2804→#2805</code> 靠近底边时虽 <code>valid=True</code> 但发生 <strong>156.3 mm</strong> 单帧跳飞。</p>
+        </div>
+      </div>
+
+      <div class="pitfall-strip">
+        <div class="p-title">实测验证中提前扫清的 4 个必防工程坑（已全部写入研发 PRD 与数据契约）</div>
+        <ul class="pitfall-list">
+          <li><strong>严禁套用针孔模型</strong>：针孔投影在主视角偏移 18–60 px、侧视角偏移 84–479 px+，必须用 15 行 Double Sphere 公式 + <code>0.5×</code> 缩放。</li>
+          <li><strong>必须开启 HTTP 206 Range</strong>：若视频存储只返回 200 OK，Chrome <code>&lt;video&gt;</code> 拖动会静默卡死在第 0 帧导致画面骨架彻底错位。</li>
+          <li><strong>缺失与跳变诚实呈现</strong>：<code>valid=false</code> 强制隐藏并断线；单帧 <code>&gt;60 mm</code> 跳变默认红线告警且提供“跳变断线”开关，不做伪造平滑。</li>
+          <li><strong>反直觉字段容错</strong>：<code>chest.json</code> 实际存了全部 4 路标定；IMU 单位属性写 <code>unknown</code>（实际为 <code>m/s²</code>）；<code>device_sn</code> 可能为 <code>SN-UNKNOWN</code>。</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 03 Workload Breakdown -->
+    <section class="section" id="workload">
+      <div class="sec-head">
+        <span class="sec-num">03</span>
+        <h2 class="sec-title">正式落地需要做哪些工作量（研发分工与节奏）</h2>
+      </div>
+      <p class="sec-desc">
+        按<strong>契约先行、前后端并行</strong>推进（配套 <code>render_manifest.schema.json</code> 与真实样例 Mock 已就绪），整体开发联调约 <strong>6–8 个工作日</strong>，可对齐 12/9 v2.5.0 接入节奏：
+      </p>
+
+      <div class="work-grid">
+        <div class="work-card">
+          <div class="work-top">
+            <span class="work-role">云端 &amp; 数据平台研发</span>
+            <span class="effort">约 3–5 人天</span>
+          </div>
+          <ul class="work-items">
+            <li><strong>扩展【播放转码】Job</strong>：H5 拆包转 H.264（<code>yuv420p, CRF 23, GOP=15, +faststart</code>，P0 必转 <code>ch1/ch2</code>，体积缩减 59%）。</li>
+            <li><strong>打包二进制与清单</strong>：生成 4 字节对齐 <code>pose_track.bin</code>（~4 MB）与 <code>render_manifest.json</code>，预计算缺失段、<code>&gt;60mm</code> 跳变帧与头部中心。</li>
+            <li><strong>分发基础设施与接口</strong>：上线 <code>render-manifest</code> 接口，确保 OSS/CDN 开启 <strong>HTTP 206 + CORS</strong> 及签名 URL 续签。</li>
+            <li><strong>平台最小兼容</strong>：多状态解耦（Pose 失败不阻断视频回放）；设备类型支持「无本体设备」（免绑机型/URDF）；数据集筛选放行 <code>skipped</code> 质检状态。</li>
+          </ul>
+        </div>
+
+        <div class="work-card fe">
+          <div class="work-top">
+            <span class="work-role">前端研发（Studio 播放器）</span>
+            <span class="effort">约 3–5 人天</span>
+          </div>
+          <ul class="work-items">
+            <li><strong>视频 2D 叠加层</strong>：在现有视频面板挂载等比 Canvas，实现 Double Sphere 投影、补偿转头 2D 重投影轨迹、同步偏差 HUD 与缺失/跳变角标。</li>
+            <li><strong>【手部三维视图】面板</strong>：对标【爱宝模型】注册 <code>ego_hand_3d</code> Three.js 面板，实现 21 点双手骨架、1/3/5s 渐变断线轨迹、头部轴与三视角切换。</li>
+            <li><strong>时间轴质量轨与布局预设</strong>：进度条上方新增 6px 缺失/跳变质量轨（点击直达）；内置两套不可删 Ego JSON 布局预设（默认左 45% 视频 + 右 55% 三维）。</li>
+            <li><strong>同步与内存治理</strong>：采用 <code>requestVideoFrameCallback</code> + <code>seeked</code> 同步，标注绑定 <code>timestamp_ns</code>，切换条目严格 <code>dispose()</code> 防泄漏。</li>
+          </ul>
+        </div>
+
+        <div class="work-card qa">
+          <div class="work-top">
+            <span class="work-role">契约冻结 &amp; 联调 QA 验收</span>
+            <span class="effort">1 天 + 2 天</span>
+          </div>
+          <ul class="work-items">
+            <li><strong>第 1 天契约评审冻结</strong>：前后端确认 <code>render_manifest.schema.json</code> 与二进制偏移布局，前端即可直接用真实样例 Mock 并行开工。</li>
+            <li><strong>20+ 条多场景真实联调</strong>：覆盖正常操作、快转头、边缘遮挡缺失、无 Pose 仅原视频、末帧补帧与长会话切换。</li>
+            <li><strong>6 个黄金回归用例必过</strong>：<code>#600</code> 四目对齐、<code>#1500</code> 同步播放、<code>#2804→#2805</code> 跳变标红、<code>#2799–#2842</code> 44 帧缺失断线、<code>#3739</code> 末帧边界、标注落库回归。</li>
+            <li><strong>量化上线门槛</strong>：内网首屏 <code>p95 ≤ 2.0s</code>、拖拽响应 <code>≤ 300ms</code>、音画/Pose 同步偏差 <code>≤ 1 帧 (33.3ms)</code>。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="scope-table-wrap">
+        <div class="scope-row">
+          <div class="scope-key p0">P0 必做（v2.5.0）</div>
+          <div class="scope-val">前双目 H.264 转码 + HTTP 206 + <code>pose_track.bin</code>/清单 + 左屏 2D 叠加 + 右屏 Three.js 面板 + 时间轴质量轨 + 两套内置布局 + 设备类型/数据集最小兼容。</div>
+        </div>
+        <div class="scope-row">
+          <div class="scope-key p1">P1 增强（后续迭代）</div>
+          <div class="scope-val">四目（<code>ch0</code>–<code>ch3</code>）2×2 同时叠加骨架巡检；关节点击高亮、食指/拇指指尖轨迹与单指弯曲角曲线（<code>joint_angles_rad</code>）；同条目多版 Pose 算法对比。</div>
+        </div>
+        <div class="scope-row">
+          <div class="scope-key out">明确不做（边界）</div>
+          <div class="scope-val">浏览器直接加载解析 265 MB 原始 H5；手部皮肤网格（MANO Mesh）渲染；完整场景点云/网格重建；自动识别抓取/擦拭动作语义；灵巧手动作重定向。</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 04 Review Checkpoints & Feishu Docs -->
+    <section class="section" id="checkpoints">
+      <div class="sec-head">
+        <span class="sec-num">04</span>
+        <h2 class="sec-title">体验指引 &amp; 配套研发文档</h2>
+      </div>
+      <div class="check-grid">
+        <div class="check-card">
+          <div class="check-frame">Frame #600 (20.0s)</div>
+          <h4>核对广角贴合度</h4>
+          <p>在 Three.js 原型中切换 <code>ch1 / ch2</code>，检查青色左手与橙色右手 21 关节是否严丝合缝落在手指上。</p>
+        </div>
+        <div class="check-card">
+          <div class="check-frame">Frame #1500 (50.0s)</div>
+          <h4>体验同步播放与三视角</h4>
+          <p>点击播放并拖拽右侧 3D 画面，观察左下角「视频/Pose 偏差 (ms)」，切换固定立方体 / 后上方跟拍 / 设备局部。</p>
+        </div>
+        <div class="check-card">
+          <div class="check-frame alert">Frame #2804 → #2805</div>
+          <h4>复现 156.3 mm 异常跳变</h4>
+          <p>点击进度条上方红线直达 <code>#2805</code>，看左手跳飞红线告警，并勾选「跳变断线」对比断开效果。</p>
+        </div>
+        <div class="check-card">
+          <div class="check-frame alert">Frame #2799–#2842</div>
+          <h4>验证 44 帧缺失断线</h4>
+          <p>右手进入视野底边缺失段时自动隐藏且轨迹断线，恢复可见后起新段，不会拉出虚假跨帧直线。</p>
+        </div>
+      </div>
+
+      <div class="docs-bar">
+        <div class="docs-label">
+          <strong>配套调研报告、研发 PRD 与契约文件（飞书【数据采集平台】目录）</strong>
+          <span>以下文档为公司飞书内网权限，团队成员可直接点击查阅与评论</span>
+        </div>
+        <div class="doc-links">
+          <a class="doc-link" href="https://ai2robotics.feishu.cn/docx/MtMtdYkHToL6vGxPPnscNCKGnlf" target="_blank" rel="noopener">技术调研报告 ↗</a>
+          <a class="doc-link" href="https://ai2robotics.feishu.cn/docx/CCfjdvQ9YoSfW5xmG1Gck5Vbnod" target="_blank" rel="noopener">Studio 接入 PRD + JSON 契约 ↗</a>
+          <a class="doc-link" href="https://ai2robotics.feishu.cn/docx/OW7adnYLRohkr7xMSNvcrmypnFh" target="_blank" rel="noopener">H5 样例验证报告 ↗</a>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <span>静态托管：GitHub Pages（<code>Erosion-dajiang/hand-pose-viz-demo</code>）· 视频与位姿资源均通过 HTTPS + HTTP 206 加载</span>
+      <span>更新日期：2026-12-04</span>
+    </footer>
   </div>
 </body>
 </html>
