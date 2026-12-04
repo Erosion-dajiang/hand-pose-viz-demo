@@ -1,0 +1,132 @@
+<svg viewBox="0 0 960 540" width="100%" xmlns="http://www.w3.org/2000/svg" style="font-family: -apple-system, 'PingFang SC', 'Hiragino Sans GB', sans-serif;">
+  <defs>
+    <marker id="arrDark" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
+    </marker>
+    <marker id="arrBlue2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#3b82f6"/>
+    </marker>
+  </defs>
+
+  <!-- Background -->
+  <rect x="0" y="0" width="960" height="540" rx="12" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1.2"/>
+  <text x="480" y="34" text-anchor="middle" font-size="17" font-weight="700" fill="#0f172a">无本体手部可视化渲染整体架构与数据流转</text>
+
+  <!-- ROW 1: 数据输入 -->
+  <rect x="18" y="54" width="84" height="96" rx="8" fill="#ffffff" stroke="#e2e8f0"/>
+  <text x="60" y="96" text-anchor="middle" font-size="18">📦</text>
+  <text x="60" y="120" text-anchor="middle" font-size="12" font-weight="700" fill="#334155">数据输入</text>
+
+  <!-- Input 1 -->
+  <rect x="116" y="54" width="266" height="96" rx="8" fill="#ffffff" stroke="#93c5fd" stroke-width="1.4"/>
+  <rect x="116" y="54" width="266" height="24" rx="8" fill="#eff6ff"/>
+  <text x="249" y="70" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1d4ed8">原始观测（observations）</text>
+  <text x="130" y="94" font-size="10.8" fill="#334155">• 4 路 600×800 30fps 视频（HEVC）</text>
+  <text x="130" y="112" font-size="10.8" fill="#334155">• 402Hz IMU 原始加速度/角速度</text>
+  <text x="130" y="130" font-size="10.8" fill="#334155">• 会话相对纳秒时间轴 timestamp_ns</text>
+
+  <!-- Input 2 -->
+  <rect x="396" y="54" width="266" height="96" rx="8" fill="#ffffff" stroke="#86efac" stroke-width="1.4"/>
+  <rect x="396" y="54" width="266" height="24" rx="8" fill="#f0fdf4"/>
+  <text x="529" y="70" text-anchor="middle" font-size="11.5" font-weight="700" fill="#15803d">相机标定（factory_calibration）</text>
+  <text x="410" y="94" font-size="10.8" fill="#334155">• Double Sphere (ds) 6 参数内参</text>
+  <text x="410" y="112" font-size="10.8" fill="#334155">• 4 路外参 T_cam_imu（直接左乘）</text>
+  <text x="410" y="130" font-size="10.8" fill="#334155">• 标定分辨率 1200×1600（2:1 缩放）</text>
+
+  <!-- Input 3 -->
+  <rect x="676" y="54" width="266" height="96" rx="8" fill="#ffffff" stroke="#c4b5fd" stroke-width="1.4"/>
+  <rect x="676" y="54" width="266" height="24" rx="8" fill="#f5f3ff"/>
+  <text x="809" y="70" text-anchor="middle" font-size="11.5" font-weight="700" fill="#6d28d9">云端解算（derived Pose）</text>
+  <text x="690" y="94" font-size="10.8" fill="#334155">• head_pose：T_world_imu 与颈部轴</text>
+  <text x="690" y="112" font-size="10.8" fill="#334155">• hand_pose：双手 21 点 IMU/世界坐标</text>
+  <text x="690" y="130" font-size="10.8" fill="#334155">• valid 掩码与多目相机支持路数</text>
+
+  <!-- Down arrows Row 1 -> Row 2 -->
+  <line x1="249" y1="150" x2="249" y2="174" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrDark)"/>
+  <line x1="529" y1="150" x2="529" y2="174" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrDark)"/>
+  <line x1="809" y1="150" x2="809" y2="174" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrDark)"/>
+
+  <!-- ROW 2: 云端预处理 -->
+  <rect x="18" y="176" width="84" height="86" rx="8" fill="#ffffff" stroke="#e2e8f0"/>
+  <text x="60" y="213" text-anchor="middle" font-size="18">⚙️</text>
+  <text x="60" y="237" text-anchor="middle" font-size="12" font-weight="700" fill="#334155">云端预处理</text>
+
+  <rect x="116" y="176" width="826" height="86" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+
+  <!-- 4 Pipeline Steps inside Row 2 -->
+  <rect x="130" y="190" width="176" height="58" rx="6" fill="#eff6ff" stroke="#93c5fd"/>
+  <text x="218" y="211" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e40af">1. 视频转码代理</text>
+  <text x="218" y="229" text-anchor="middle" font-size="10" fill="#334155">HEVC → H.264 / GOP=15</text>
+  <text x="218" y="242" text-anchor="middle" font-size="10" fill="#334155">+faststart · 开启 HTTP 206</text>
+
+  <line x1="306" y1="219" x2="334" y2="219" stroke="#3b82f6" stroke-width="1.6" marker-end="url(#arrBlue2)"/>
+
+  <rect x="336" y="190" width="176" height="58" rx="6" fill="#eff6ff" stroke="#93c5fd"/>
+  <text x="424" y="211" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e40af">2. 紧凑二进制打包</text>
+  <text x="424" y="229" text-anchor="middle" font-size="10" fill="#334155">生成 pose_track.bin</text>
+  <text x="424" y="242" text-anchor="middle" font-size="10" fill="#334155">3,740 帧仅 4.08 MB</text>
+
+  <line x1="512" y1="219" x2="540" y2="219" stroke="#3b82f6" stroke-width="1.6" marker-end="url(#arrBlue2)"/>
+
+  <rect x="542" y="190" width="176" height="58" rx="6" fill="#eff6ff" stroke="#93c5fd"/>
+  <text x="630" y="211" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e40af">3. 异常预检标注</text>
+  <text x="630" y="229" text-anchor="middle" font-size="10" fill="#334155">预计算缺失区间与跳变帧</text>
+  <text x="630" y="242" text-anchor="middle" font-size="10" fill="#334155">(&gt;60 mm/帧标红告警)</text>
+
+  <line x1="718" y1="219" x2="746" y2="219" stroke="#3b82f6" stroke-width="1.6" marker-end="url(#arrBlue2)"/>
+
+  <rect x="748" y="190" width="180" height="58" rx="6" fill="#eff6ff" stroke="#93c5fd"/>
+  <text x="838" y="211" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e40af">4. 输出渲染清单</text>
+  <text x="838" y="229" text-anchor="middle" font-size="10" fill="#334155">render_manifest.json</text>
+  <text x="838" y="242" text-anchor="middle" font-size="10" fill="#334155">标定 / 拓扑 / 字节偏移</text>
+
+  <!-- Down arrows Row 2 -> Row 3 -->
+  <line x1="340" y1="262" x2="340" y2="286" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrDark)"/>
+  <line x1="720" y1="262" x2="720" y2="286" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrDark)"/>
+
+  <!-- ROW 3: 渲染引擎 -->
+  <rect x="18" y="288" width="84" height="96" rx="8" fill="#ffffff" stroke="#e2e8f0"/>
+  <text x="60" y="330" text-anchor="middle" font-size="18">🎨</text>
+  <text x="60" y="354" text-anchor="middle" font-size="12" font-weight="700" fill="#334155">渲染引擎</text>
+
+  <!-- Left engine: Canvas 2D -->
+  <rect x="116" y="288" width="404" height="96" rx="8" fill="#ffffff" stroke="#38bdf8" stroke-width="1.5"/>
+  <text x="134" y="312" font-size="12.5" font-weight="700" fill="#0369a1">5A. 视频面板 + Canvas 2D 叠加层</text>
+  <text x="134" y="334" font-size="10.8" fill="#334155">• Double Sphere 投影 + 0.5× 分辨率缩放，骨架严丝合缝贴合手指</text>
+  <text x="134" y="352" font-size="10.8" fill="#334155">• 历史世界手腕反投当前帧，画出补偿转头的 2D 渐变轨迹</text>
+  <text x="134" y="370" font-size="10.8" fill="#334155">• 实时显示视频/Pose 同步偏差（ms）与缺失/跳变告警角标</text>
+
+  <!-- Right engine: Three.js WebGL -->
+  <rect x="534" y="288" width="408" height="96" rx="8" fill="#ffffff" stroke="#fb923c" stroke-width="1.5"/>
+  <text x="552" y="312" font-size="12.5" font-weight="700" fill="#c2410c">5B. 【手部三维视图】Three.js + WebGL 面板</text>
+  <text x="552" y="334" font-size="10.8" fill="#334155">• 复用现有 Studio 面板架构（对标【爱宝模型】URDF 面板）</text>
+  <text x="552" y="352" font-size="10.8" fill="#334155">• 双手 21 点球体 + 20 条骨段 + 1/3/5s 渐变断线手腕轨迹 + 头部轴</text>
+  <text x="552" y="370" font-size="10.8" fill="#334155">• 支持世界立方体 / 人眼后上方跟拍 / device_imu 局部三视角切换</text>
+
+  <!-- Down arrows Row 3 -> Row 4 -->
+  <line x1="340" y1="384" x2="340" y2="408" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrDark)"/>
+  <line x1="720" y1="384" x2="720" y2="408" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrDark)"/>
+
+  <!-- ROW 4: 输出结果 -->
+  <rect x="18" y="410" width="84" height="82" rx="8" fill="#ffffff" stroke="#e2e8f0"/>
+  <text x="60" y="446" text-anchor="middle" font-size="18">▶️</text>
+  <text x="60" y="470" text-anchor="middle" font-size="12" font-weight="700" fill="#334155">输出结果</text>
+
+  <rect x="116" y="410" width="404" height="82" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="134" y="434" font-size="12" font-weight="700" fill="#0f172a">双视图同步回放与标注工作台（生产）</text>
+  <text x="134" y="456" font-size="10.8" fill="#475569">• 左 45% 原视频骨架/轨迹 + 右 55% 三维手部与轨迹，统一时间轴</text>
+  <text x="134" y="476" font-size="10.8" fill="#475569">• 底部叠加 Pose 质量轨，无缝衔接现有整体/片段标注与验收流</text>
+
+  <rect x="534" y="410" width="408" height="82" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="552" y="434" font-size="12" font-weight="700" fill="#0f172a">Rerun .rrd 离线快查包（算法与质检辅助）</text>
+  <text x="552" y="456" font-size="10.8" fill="#475569">• 4 秒生成全量双视图 + 单帧步长/有效状态曲线，零前端开发成本</text>
+  <text x="552" y="476" font-size="10.8" fill="#475569">• 用于算法迭代对比、标定抽检与新设备接入前的数据验收</text>
+
+  <!-- Legend bar -->
+  <text x="480" y="520" text-anchor="middle" font-size="10.5" fill="#64748b">
+    <tspan fill="#2563eb" font-weight="700">—</tspan> 原始视频与标定　　
+    <tspan fill="#16a34a" font-weight="700">—</tspan> Double Sphere 投影参数　　
+    <tspan fill="#7c3aed" font-weight="700">—</tspan> derived 头手三维位姿　　
+    <tspan fill="#ea580c" font-weight="700">→</tspan> 数据流向：H5 预处理 → 二进制零拷贝加载 → 双视图同步渲染
+  </text>
+</svg>
